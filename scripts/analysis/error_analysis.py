@@ -434,7 +434,9 @@ def plot_worst_frames(
             ax.axis("off")
             ax.grid(False)
             if ri == 0:
-                ax.set_title(titles[ci], fontsize=10, loc="center")
+                # Padded so the column title clears the first row's
+                # caption, which sits just above the image.
+                ax.set_title(titles[ci], fontsize=10, loc="center", pad=16)
         tag = "typical" if r is typical else "worst in sequence"
         axes[ri][0].text(
             0.0,

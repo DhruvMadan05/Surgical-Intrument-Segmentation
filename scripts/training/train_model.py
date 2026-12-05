@@ -16,6 +16,7 @@ log it writes with scripts/analysis/plot_training_loss.py.
 
 import argparse
 import csv
+import random
 import time
 from pathlib import Path
 
@@ -45,6 +46,17 @@ def dice_loss(
     union = probs.sum(dim=1) + targets.sum(dim=1)
     loss = 1 - (2 * intersection + eps) / (union + eps)
     return loss.mean()
+
+
+def seed_everything(seed: int) -> None:
+    """Seeds Python, NumPy and PyTorch (incl. DataLoader shuffling).
+
+    GPU kernels (MPS/CUDA) can still be nondeterministic, so two runs with
+    the same seed are close but not guaranteed bit-identical.
+    """
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
 
 
 def save_sanity_overlays(
@@ -130,7 +142,14 @@ def main() -> None:
             "overwritten, when this is > 1."
         ),
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="Seed for weight init of the decoder and data shuffling",
+    )
     args = parser.parse_args()
+    seed_everything(args.seed)
 
     # --- Data: train split is frames not in each sequence's test set ---
     device = get_device()

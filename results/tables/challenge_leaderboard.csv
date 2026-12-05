@@ -1,5 +1,5 @@
 Rank (all 10),Method,"IoU, all 10",Rank (9-10),"IoU, held-out 9-10"
-1,Ours (U-Net),0.900,1,0.904
+1,Ours (U-Net),0.903,1,0.909
 2,MIT,0.888,4,0.885
 3,UB,0.875,3,0.886
 4,TUM,0.873,2,0.893
@@ -10,4 +10,4 @@ Rank (all 10),Method,"IoU, all 10",Rank (9-10),"IoU, held-out 9-10"
 9,UA,0.591,9,0.614
 10,UW,0.461,10,0.490
 11,BIT,0.326,11,0.320
-12,Otsu baseline,0.325,12,0.313
+12,Otsu baseline,0.318,12,0.313

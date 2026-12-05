@@ -3,53 +3,53 @@
   "checkpoint": "/Users/dhruvmadan/src/classes/RBE544/instrument_segmentation/checkpoints/unet_resnet34.pt",
   "per_sequence": {
     "1": {
-      "mean_iou": 0.9439857180830394,
-      "mean_dice": 0.9711401682369072,
+      "mean_iou": 0.9371628800917067,
+      "mean_dice": 0.9674227556424289,
       "num_frames": 225
     },
     "2": {
-      "mean_iou": 0.9583903238996367,
-      "mean_dice": 0.9787323963125499,
+      "mean_iou": 0.9482167460507483,
+      "mean_dice": 0.9733802898728017,
       "num_frames": 225
     },
     "3": {
-      "mean_iou": 0.9677691924992694,
-      "mean_dice": 0.9835924216864015,
+      "mean_iou": 0.964056102210978,
+      "mean_dice": 0.981668286992338,
       "num_frames": 225
     },
     "4": {
-      "mean_iou": 0.95802644486801,
-      "mean_dice": 0.978542221527121,
+      "mean_iou": 0.9543085664406258,
+      "mean_dice": 0.9765941861260445,
       "num_frames": 225
     },
     "5": {
-      "mean_iou": 0.963815245058868,
-      "mean_dice": 0.9815411192955384,
+      "mean_iou": 0.9594486766931788,
+      "mean_dice": 0.9792592842176052,
       "num_frames": 225
     },
     "6": {
-      "mean_iou": 0.955215543019435,
-      "mean_dice": 0.9770458506112365,
+      "mean_iou": 0.9518475060794953,
+      "mean_dice": 0.9752649748591948,
       "num_frames": 225
     },
     "7": {
-      "mean_iou": 0.9051121511863913,
-      "mean_dice": 0.9252777199057265,
+      "mean_iou": 0.9043922621391906,
+      "mean_dice": 0.9269794571299724,
       "num_frames": 225
     },
     "8": {
-      "mean_iou": 0.9273259221328637,
-      "mean_dice": 0.9578814990986317,
+      "mean_iou": 0.9226883640227866,
+      "mean_dice": 0.9553007470278916,
       "num_frames": 225
     }
   },
   "overall_mean_of_sequences": {
-    "mean_iou": 0.9474550675934392,
-    "mean_dice": 0.969219174584264
+    "mean_iou": 0.9427651379660889,
+    "mean_dice": 0.9669837477335347
   },
   "overall_pooled": {
-    "mean_iou": 0.9474550675934391,
-    "mean_dice": 0.969219174584264,
+    "mean_iou": 0.9427651379660887,
+    "mean_dice": 0.9669837477335346,
     "num_frames": 1800
   }
 }

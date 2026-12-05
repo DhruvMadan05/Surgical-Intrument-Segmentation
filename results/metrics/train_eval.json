@@ -1,55 +1,55 @@
 {
   "method": "unet_resnet34_on_training_frames",
-  "checkpoint": "/Users/dhruvmadan/src/classes/RBE544/instrument_segmentation/checkpoints/unet_resnet34.pt",
+  "checkpoint": "checkpoints/unet_resnet34.pt",
   "per_sequence": {
     "1": {
-      "mean_iou": 0.9371628800917067,
-      "mean_dice": 0.9674227556424289,
+      "mean_iou": 0.9390579155161647,
+      "mean_dice": 0.9684341033797537,
       "num_frames": 225
     },
     "2": {
-      "mean_iou": 0.9482167460507483,
-      "mean_dice": 0.9733802898728017,
+      "mean_iou": 0.9511316140694034,
+      "mean_dice": 0.9749153218668807,
       "num_frames": 225
     },
     "3": {
-      "mean_iou": 0.964056102210978,
-      "mean_dice": 0.981668286992338,
+      "mean_iou": 0.9655479754200215,
+      "mean_dice": 0.9824418188088481,
       "num_frames": 225
     },
     "4": {
-      "mean_iou": 0.9543085664406258,
-      "mean_dice": 0.9765941861260445,
+      "mean_iou": 0.9566201161001222,
+      "mean_dice": 0.9778031188086866,
       "num_frames": 225
     },
     "5": {
-      "mean_iou": 0.9594486766931788,
-      "mean_dice": 0.9792592842176052,
+      "mean_iou": 0.9615737801340776,
+      "mean_dice": 0.98036587184893,
       "num_frames": 225
     },
     "6": {
-      "mean_iou": 0.9518475060794953,
-      "mean_dice": 0.9752649748591948,
+      "mean_iou": 0.954338484525486,
+      "mean_dice": 0.9765723344719254,
       "num_frames": 225
     },
     "7": {
-      "mean_iou": 0.9043922621391906,
-      "mean_dice": 0.9269794571299724,
+      "mean_iou": 0.9060283599141528,
+      "mean_dice": 0.9278429063207071,
       "num_frames": 225
     },
     "8": {
-      "mean_iou": 0.9226883640227866,
-      "mean_dice": 0.9553007470278916,
+      "mean_iou": 0.9249470446924207,
+      "mean_dice": 0.9565110951069731,
       "num_frames": 225
     }
   },
   "overall_mean_of_sequences": {
-    "mean_iou": 0.9427651379660889,
-    "mean_dice": 0.9669837477335347
+    "mean_iou": 0.9449056612964811,
+    "mean_dice": 0.9681108213265881
   },
   "overall_pooled": {
-    "mean_iou": 0.9427651379660887,
-    "mean_dice": 0.9669837477335346,
+    "mean_iou": 0.9449056612964811,
+    "mean_dice": 0.9681108213265881,
     "num_frames": 1800
   }
 }

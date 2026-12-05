@@ -1,6 +1,6 @@
 {
   "method": "unet_resnet34_vs_original_official_masks",
-  "checkpoint": "/Users/dhruvmadan/src/classes/RBE544/instrument_segmentation/checkpoints/unet_resnet34.pt",
+  "checkpoint": "checkpoints/unet_resnet34.pt",
   "per_sequence": {
     "1": {
       "mean_iou": 0.6210518116486474,

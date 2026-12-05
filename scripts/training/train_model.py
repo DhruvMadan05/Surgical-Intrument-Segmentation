@@ -266,8 +266,11 @@ def main() -> None:
     # --- Record the settings next to the checkpoint ---
     args.log.parent.mkdir(parents=True, exist_ok=True)
     args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    # Paths are stored repo-relative (see paths.portable) so the JSON can
+    # be committed next to the run's log.
     config = {
-        k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()
+        k: paths.portable(v) if isinstance(v, Path) else v
+        for k, v in vars(args).items()
     }
     config.update(
         num_train_frames=len(fit_pairs), num_val_frames=len(val_pairs)

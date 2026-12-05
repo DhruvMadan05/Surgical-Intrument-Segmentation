@@ -1,0 +1,14 @@
+{
+  "epochs": 25,
+  "batch_size": 8,
+  "lr": 0.0001,
+  "loss": "dice",
+  "augment": false,
+  "val_frames": 30,
+  "cache": true,
+  "limit": null,
+  "start_epoch": 1,
+  "seed": 0,
+  "num_train_frames": 1560,
+  "num_val_frames": 240
+}

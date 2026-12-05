@@ -33,3 +33,11 @@ def test_write_tables(tmp_path):
         "| a | 0.5 |",
     ]
     assert csv_path.read_text().splitlines() == ["Name,IoU", "a,0.5"]
+
+
+def test_portable_path_is_repo_relative_or_bare_name(tmp_path):
+    from segmentation import paths
+
+    inside = paths.CHECKPOINT_DIR / "unet_resnet34.pt"
+    assert paths.portable(inside) == "checkpoints/unet_resnet34.pt"
+    assert paths.portable(tmp_path / "elsewhere" / "x.pt") == "x.pt"

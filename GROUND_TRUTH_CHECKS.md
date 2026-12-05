@@ -41,15 +41,20 @@ was regenerated. Against the official masks:
 
 The gain is almost entirely on sequences 1 and 2, where the old model
 segmented the probe. Sequences that never had a probe change by at most
-0.015. That is the size of run-to-run variation to expect from retraining,
+0.015. That is within the run-to-run variation to expect from retraining
+(later seed repeats moved sequence 7 by up to 0.085, see EXPERIMENTS.md),
 so the small moves on 5, 7 and 9 should not be read as effects of the fix.
+
+These numbers use the nearest upsampling of the time. With the bilinear
+upsampling adopted later (EXPERIMENTS.md), the same checkpoint scores
+0.905 (all 10) and 0.910 (held-out 9-10); the figures below use that.
 The old model's numbers are kept in `results/metrics/archive/`.
 
 Re-measured for the retrained model:
 
-- **Train vs test (issue 4).** Training IoU 0.943 on sequences 1-8 against
-  0.898 on their test frames: a gap of 0.045 (was 0.051). The largest gaps
-  are sequence 7 (+0.118) and sequence 2 (+0.090). See
+- **Train vs test (issue 4).** Training IoU 0.945 on sequences 1-8 against
+  0.899 on their test frames: a gap of 0.046 (was 0.051). The largest gaps
+  are sequence 7 (+0.119) and sequence 2 (+0.091). See
   `results/tables/train_vs_test.md`.
 - **Empty frames (issue 3).** The model still predicts an instrument on 11
   of the 22 instrument-free training frames (was 12), all in sequence 7.

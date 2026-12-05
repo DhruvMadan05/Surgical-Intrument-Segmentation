@@ -38,3 +38,29 @@ PER_FRAME_ERRORS = METRICS_DIR / "per_frame_errors.csv"
 TRAIN_METRICS = METRICS_DIR / "train_eval.json"
 TRAIN_PER_FRAME = METRICS_DIR / "train_per_frame.csv"
 ERROR_MAPS = METRICS_DIR / "error_maps.npz"
+
+
+def portable(path: Path) -> str:
+    """A path as it should be recorded in a committed results file.
+
+    Results files are committed to a public repository, so they should not
+    contain machine-specific absolute paths (which also leak the local user
+    name). Paths inside the repository are written relative to its root,
+    e.g. "checkpoints/unet_resnet34.pt"; anything else is reduced to its
+    file name.
+
+    Args:
+        path: Any path, absolute or relative to the working directory.
+
+    Returns:
+        The repo-relative path as a string, or just the file name.
+    """
+    path = Path(path).absolute()
+    # Try the path as given first: checkpoints/ and dataset/ may be
+    # symlinks, and resolving them would point outside the repository.
+    for candidate in (path, path.resolve()):
+        try:
+            return candidate.relative_to(REPO_ROOT).as_posix()
+        except ValueError:
+            continue
+    return path.name

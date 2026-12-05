@@ -243,7 +243,7 @@ def main() -> None:
             "num_frames": len(frames),
             "warmup": args.warmup,
             "model_input_size": list(size),
-            "checkpoint": str(args.checkpoint),
+            "checkpoint": paths.portable(args.checkpoint),
         },
         "benchmarks": benchmarks,
     }

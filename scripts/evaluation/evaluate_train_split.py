@@ -72,7 +72,7 @@ def main() -> None:
         pairs_by_sequence,
         predict_fn,
         method="unet_resnet34_on_training_frames",
-        extra={"checkpoint": str(args.checkpoint)},
+        extra={"checkpoint": paths.portable(args.checkpoint)},
         keep_per_frame=True,
     )
 

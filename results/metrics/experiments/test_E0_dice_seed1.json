@@ -1,0 +1,67 @@
+{
+  "method": "unet_resnet34",
+  "checkpoint": "checkpoints/experiments/E0_dice_seed1.pt",
+  "upsample": "nearest",
+  "tta": false,
+  "per_sequence": {
+    "1": {
+      "mean_iou": 0.8680707159555457,
+      "mean_dice": 0.928866306146637,
+      "num_frames": 75
+    },
+    "2": {
+      "mean_iou": 0.8380251915654239,
+      "mean_dice": 0.9053308927769946,
+      "num_frames": 75
+    },
+    "3": {
+      "mean_iou": 0.9432763626647375,
+      "mean_dice": 0.9706757078300278,
+      "num_frames": 75
+    },
+    "4": {
+      "mean_iou": 0.9435998080916378,
+      "mean_dice": 0.9709607723587811,
+      "num_frames": 75
+    },
+    "5": {
+      "mean_iou": 0.8767439311950477,
+      "mean_dice": 0.9319604516912167,
+      "num_frames": 75
+    },
+    "6": {
+      "mean_iou": 0.9072686559421326,
+      "mean_dice": 0.9495538019346331,
+      "num_frames": 75
+    },
+    "7": {
+      "mean_iou": 0.8269954085614268,
+      "mean_dice": 0.890013886274675,
+      "num_frames": 75
+    },
+    "8": {
+      "mean_iou": 0.9438073391486137,
+      "mean_dice": 0.9710269118668496,
+      "num_frames": 75
+    },
+    "9": {
+      "mean_iou": 0.8891597706423264,
+      "mean_dice": 0.9405844866575017,
+      "num_frames": 300
+    },
+    "10": {
+      "mean_iou": 0.9183554044838608,
+      "mean_dice": 0.9557108964727005,
+      "num_frames": 300
+    }
+  },
+  "overall_mean_of_sequences": {
+    "mean_iou": 0.8955302588250754,
+    "mean_dice": 0.9414684114010017
+  },
+  "overall_pooled": {
+    "mean_iou": 0.898615507101832,
+    "mean_dice": 0.9439731414625391,
+    "num_frames": 1200
+  }
+}

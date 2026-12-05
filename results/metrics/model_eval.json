@@ -3,63 +3,63 @@
   "checkpoint": "/Users/dhruvmadan/src/classes/RBE544/instrument_segmentation/checkpoints/unet_resnet34.pt",
   "per_sequence": {
     "1": {
-      "mean_iou": 0.8869746617521658,
-      "mean_dice": 0.939906905457208,
+      "mean_iou": 0.87603375019036,
+      "mean_dice": 0.9335874866651426,
       "num_frames": 75
     },
     "2": {
-      "mean_iou": 0.8373935966785158,
-      "mean_dice": 0.9066023261530468,
+      "mean_iou": 0.8583748708945046,
+      "mean_dice": 0.9215904841513989,
       "num_frames": 75
     },
     "3": {
-      "mean_iou": 0.9441028268873654,
-      "mean_dice": 0.9710952275205655,
+      "mean_iou": 0.9442249774594719,
+      "mean_dice": 0.9711585825616845,
       "num_frames": 75
     },
     "4": {
-      "mean_iou": 0.9492350912470855,
-      "mean_dice": 0.9739459605431201,
+      "mean_iou": 0.9486928135159854,
+      "mean_dice": 0.9736542880631466,
       "num_frames": 75
     },
     "5": {
-      "mean_iou": 0.8897880526559133,
-      "mean_dice": 0.9381111694949148,
+      "mean_iou": 0.905349710148246,
+      "mean_dice": 0.9494795673126624,
       "num_frames": 75
     },
     "6": {
-      "mean_iou": 0.9163409854666101,
-      "mean_dice": 0.9545448521653772,
+      "mean_iou": 0.9167021120466349,
+      "mean_dice": 0.955042022842226,
       "num_frames": 75
     },
     "7": {
-      "mean_iou": 0.800547018643346,
-      "mean_dice": 0.8656387030592582,
+      "mean_iou": 0.7859549042286468,
+      "mean_dice": 0.8618685911600527,
       "num_frames": 75
     },
     "8": {
-      "mean_iou": 0.9470415743722597,
-      "mean_dice": 0.9727507759869863,
+      "mean_iou": 0.9462921940693366,
+      "mean_dice": 0.9723476003079318,
       "num_frames": 75
     },
     "9": {
-      "mean_iou": 0.8838446800214325,
-      "mean_dice": 0.9371445591107255,
+      "mean_iou": 0.8958368888811015,
+      "mean_dice": 0.9443693002118387,
       "num_frames": 300
     },
     "10": {
-      "mean_iou": 0.9239577559428366,
-      "mean_dice": 0.9596582517187376,
+      "mean_iou": 0.9223841262383508,
+      "mean_dice": 0.9583122526461678,
       "num_frames": 300
     }
   },
   "overall_mean_of_sequences": {
-    "mean_iou": 0.8979226243667531,
-    "mean_dice": 0.941939873120994
+    "mean_iou": 0.8999846347672639,
+    "mean_dice": 0.9441410175922252
   },
   "overall_pooled": {
-    "mean_iou": 0.9001645969725212,
-    "mean_dice": 0.9443629477311456,
+    "mean_iou": 0.9034068370644371,
+    "mean_dice": 0.9468409271560169,
     "num_frames": 1200
   }
 }

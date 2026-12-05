@@ -2,13 +2,13 @@
   "method": "otsu_saturation_threshold",
   "per_sequence": {
     "1": {
-      "mean_iou": 0.2191352045826453,
-      "mean_dice": 0.3552812280827703,
+      "mean_iou": 0.15934484606978558,
+      "mean_dice": 0.2687484316817267,
       "num_frames": 75
     },
     "2": {
-      "mean_iou": 0.24324293680480666,
-      "mean_dice": 0.3857921401397234,
+      "mean_iou": 0.19160894806021808,
+      "mean_dice": 0.3162558796182765,
       "num_frames": 75
     },
     "3": {
@@ -53,12 +53,12 @@
     }
   },
   "overall_mean_of_sequences": {
-    "mean_iou": 0.3314962731179303,
-    "mean_dice": 0.4797736637569261
+    "mean_iou": 0.32035383839218545,
+    "mean_dice": 0.464166758064677
   },
   "overall_pooled": {
-    "mean_iou": 0.3246048879913796,
-    "mean_dice": 0.47261331076773444,
+    "mean_iou": 0.31764086628778904,
+    "mean_dice": 0.46285899471007874,
     "num_frames": 1200
   }
 }

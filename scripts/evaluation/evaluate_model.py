@@ -99,7 +99,7 @@ def main() -> None:
         predict_fn,
         method="unet_resnet34",
         extra={
-            "checkpoint": str(args.checkpoint),
+            "checkpoint": paths.portable(args.checkpoint),
             "upsample": args.upsample,
             "tta": args.tta,
         },

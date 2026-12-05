@@ -256,7 +256,7 @@ def main() -> None:
 
     summary, table = summarize(rows, list(variants), args.split)
     out = {
-        "checkpoint": str(args.checkpoint),
+        "checkpoint": paths.portable(args.checkpoint),
         "split": args.split,
         "num_frames": len(rows),
         "reference_variant": REFERENCE,

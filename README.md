@@ -171,6 +171,20 @@ python3 -m scripts.training.train_model --epochs 25 \
     --resume checkpoints/unet_resnet34.pt --start-epoch 13
 ```
 
+Options for experiments (all default off, so the command above is the
+original recipe):
+
+| Option | Effect |
+|---|---|
+| `--val-frames N` | Hold out the last N training frames of each sequence (e.g. 30 gives frames 195-224) and log validation IoU every epoch. Use this to compare settings without touching the test set. |
+| `--augment` | Random horizontal flip, rotation (±15°), zoom (0.85-1.15), shift and colour jitter (`segmentation/augment.py`). |
+| `--loss bce_dice` | Binary cross-entropy + soft Dice instead of soft Dice alone. |
+| `--seed S` | Seeds weight init and shuffling (default 0). GPU kernels can still make runs differ slightly. |
+| `--no-cache` | Read frames from disk every epoch instead of caching the resized arrays in memory (~0.5 GB). |
+
+Each run also writes its settings to a JSON next to the checkpoint, and
+the log records validation IoU and seconds per epoch.
+
 ### 3. Evaluate
 
 ```bash

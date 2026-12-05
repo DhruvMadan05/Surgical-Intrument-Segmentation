@@ -7,9 +7,10 @@ If those two sources disagree systematically, part of any train/test
 gap is label inconsistency and not generalization.
 
 For every test frame this computes the IoU between the self-computed mask
-and the official mask. Sequences 1 and 2 had their official masks
-replaced by the self-computed ones (scripts/data_prep/fix_test_masks.py),
-so for those the comparison uses the backed-up original official masks.
+and the official mask. With the current make_binary_masks.py the two
+should agree exactly (IoU 1.0 on all 1,200 frames); the script prints a
+PASS/FAIL line and exits with status 1 on any disagreement, so it doubles
+as a check after regenerating the masks.
 
 Outputs results/metrics/mask_source_agreement.csv (per frame) and
 results/tables/mask_source_agreement.{md,csv} (per sequence).
@@ -17,6 +18,7 @@ results/tables/mask_source_agreement.{md,csv} (per sequence).
 
 import argparse
 import csv
+import sys
 from pathlib import Path
 from typing import Dict, List
 
@@ -27,7 +29,7 @@ from segmentation import paths
 from segmentation.crop import crop_camera_view
 from segmentation.dataset import (
     ALL_SEQUENCES,
-    original_official_dir,
+    official_mask_dir,
     test_frame_names,
 )
 from segmentation.metrics import iou
@@ -42,9 +44,9 @@ def read_mask(path: Path) -> np.ndarray:
 def compare_sequence(
     dataset_root: Path, test_root: Path, sequence: int
 ) -> List[Dict]:
-    """Per-frame IoU between self-computed and original official masks."""
+    """Per-frame IoU between self-computed and official masks."""
     mine_dir = dataset_root / f"instrument_dataset_{sequence}" / "binary_masks"
-    official_dir = original_official_dir(test_root, sequence)
+    official_dir = official_mask_dir(test_root, sequence)
     rows = []
     for name in test_frame_names(test_root, sequence):
         mine = read_mask(mine_dir / name)
@@ -130,6 +132,12 @@ def main() -> None:
         args.table_dir / "mask_source_agreement.csv",
     )
     print((args.table_dir / "mask_source_agreement.md").read_text())
+
+    mismatched = int((all_ious < 1.0).sum())
+    if mismatched:
+        print(f"FAIL: {mismatched} test frames differ from the official masks")
+        sys.exit(1)
+    print("PASS: self-computed masks match the official masks on every frame")
 
 
 if __name__ == "__main__":

@@ -18,10 +18,7 @@ How comparable are the numbers?
     training on the first 225 frames of the sequence it was tested on
     (9 models per team). Our single model trained on all 8 sequences'
     first 225 frames and is tested on the last 75 of the same videos, so
-    it benefits from having seen the same scene earlier. In addition, the
-    official masks for sequences 1 and 2 were replaced with our own (see
-    scripts/data_prep/fix_test_masks.py), so those two are scored
-    against different ground truth than the paper's teams.
+    it benefits from having seen the same scene earlier.
 
 The metric is mean per-frame foreground IoU, matching the paper's
 evaluation (frames with no instrument in either mask score 1.0 here).

@@ -9,6 +9,18 @@ Input layout (per instrument_dataset_N):
   ground_truth/<Instrument_Class>_labels/frameNNN.png
     (one or more class folders)
 
+Two details make the result match the official EndoVis 2017
+BinarySegmentation masks exactly (checked on all 1,200 test frames by
+scripts/analysis/compare_mask_sources.py):
+  - `Other_labels` (sequences 1 and 2 only) is skipped. It marks the
+    drop-in ultrasound probe, which the challenge defines as background,
+    not instrument (see GROUND_TRUTH_CHECKS.md).
+  - Some label files are RGB or RGBA. Each is converted to grayscale
+    before thresholding. Testing every channel instead would turn the
+    whole frame into instrument on the six RGBA files (sequence 7,
+    Left_Bipolar_Forceps, frames 267-272), whose alpha channel is 255
+    everywhere, and would keep a few stray noise pixels.
+
 Output:
   binary_masks/frameNNN.png (uint8, values in {0, 255})
 """
@@ -20,6 +32,26 @@ import numpy as np
 from PIL import Image
 
 from segmentation import paths
+
+# Label folders that are not da Vinci instruments and so are background in
+# the binary task.
+EXCLUDED_CLASS_DIRS = frozenset({"Other_labels"})
+
+
+def label_to_mask(label: Image.Image) -> np.ndarray:
+    """Converts one per-class label image to a boolean foreground mask.
+
+    Args:
+        label: Label image as opened by PIL: mode L, RGB or RGBA. Nonzero
+            values mark instrument parts.
+
+    Returns:
+        Boolean (height, width) mask, True where the grayscale (luma)
+        value is nonzero. Converting to grayscale drops any alpha channel
+        and rounds stray single-channel values of 1 (compression noise on
+        a few RGB label files) to 0, which is what the official masks do.
+    """
+    return np.array(label.convert("L")) > 0
 
 
 def merge_dataset(
@@ -44,7 +76,11 @@ def merge_dataset(
     if not gt_dir.is_dir():
         return 0
 
-    class_dirs = [d for d in gt_dir.iterdir() if d.is_dir()]
+    class_dirs = [
+        d
+        for d in gt_dir.iterdir()
+        if d.is_dir() and d.name not in EXCLUDED_CLASS_DIRS
+    ]
     if not class_dirs:
         return 0
 
@@ -67,10 +103,7 @@ def merge_dataset(
             frame_path = class_dir / frame_name
             if not frame_path.exists():
                 continue
-            arr = np.array(Image.open(frame_path))
-            # Some frames are stored as RGB even though they're
-            # single-channel label maps; collapse to 2D before thresholding.
-            mask = arr.any(axis=-1) if arr.ndim == 3 else arr > 0
+            mask = label_to_mask(Image.open(frame_path))
             combined = mask if combined is None else (combined | mask)
 
         if combined is None:
@@ -97,7 +130,10 @@ def main() -> None:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Recompute masks that already exist",
+        help=(
+            "Recompute masks that already exist (needed once if masks "
+            "were made before Other_labels was excluded)"
+        ),
     )
     args = parser.parse_args()
 

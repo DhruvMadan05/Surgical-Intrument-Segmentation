@@ -10,6 +10,8 @@ This script scores several choices on the same frames:
   - threshold: 0.3-0.7 instead of 0.5.
   - post-processing (segmentation.postprocess): remove small regions,
     keep only regions touching the image border.
+Thresholds and post-processing are tried on both the plain and the TTA
+probabilities.
 
 Each frame is run through the network once (twice with TTA); every
 variant is derived from those probabilities, so the comparison is cheap
@@ -68,35 +70,56 @@ from segmentation.reporting import write_tables
 MIN_AREAS = (500, 2000, 5000)
 THRESHOLDS = (0.3, 0.4, 0.6, 0.7)
 
+# The cropped camera view still has a dark frame about 10 px wide on every
+# side (mean brightness ~15 vs ~60-150 inside), and the network never
+# predicts instrument there. With a 1 px margin no region ever "touches"
+# the border and keep_border_connected() would erase every prediction, so
+# the border band is widened to 32 px (2.5% of the 1280 px width).
+BORDER_MARGIN = 32
+
 # The variant every other one is compared against.
 REFERENCE = "nearest"
 
+# Probability maps the variants are built from: plain bilinear and
+# bilinear with flip TTA. Every threshold / post-processing option is
+# tried on both, because whether TTA helps depends on the model: a model
+# trained without flips does worse on mirrored frames.
+BASES = ("bilinear", "bilinear+tta")
+
 # Variant name -> function(maps) -> boolean mask, where `maps` holds the
-# precomputed full-resolution probabilities ("plain", "tta") and the
+# precomputed full-resolution probabilities (keyed by base name) and the
 # original-style nearest-upsampled mask ("nearest").
 Maps = Dict[str, np.ndarray]
 Variant = Callable[[Maps], np.ndarray]
 
 
 def build_variants() -> Dict[str, Variant]:
-    """The inference variants to score, in table order."""
-    variants: Dict[str, Variant] = {
-        "nearest": lambda m: m["nearest"],
-        "bilinear": lambda m: m["plain"] > 0.5,
-        "bilinear+tta": lambda m: m["tta"] > 0.5,
-    }
-    for t in THRESHOLDS:
-        variants[f"bilinear+tta@{t}"] = lambda m, t=t: m["tta"] > t
-    for area in MIN_AREAS:
-        variants[f"bilinear+tta+min{area}"] = (
-            lambda m, area=area: remove_small_components(m["tta"] > 0.5, area)
+    """The inference variants to score, in table order.
+
+    "nearest" is the original pipeline. For each base in BASES there is
+    the base itself at threshold 0.5, a threshold sweep, small-region
+    removal at each size in MIN_AREAS, the border rule, and the border
+    rule followed by 2,000 px region removal.
+    """
+    variants: Dict[str, Variant] = {"nearest": lambda m: m["nearest"]}
+    for base in BASES:
+        variants[base] = lambda m, b=base: m[b] > 0.5
+        for t in THRESHOLDS:
+            variants[f"{base}@{t}"] = lambda m, b=base, t=t: m[b] > t
+        for area in MIN_AREAS:
+            variants[f"{base}+min{area}"] = (
+                lambda m, b=base, area=area: remove_small_components(
+                    m[b] > 0.5, area
+                )
+            )
+        variants[f"{base}+border"] = lambda m, b=base: keep_border_connected(
+            m[b] > 0.5, BORDER_MARGIN
         )
-    variants["bilinear+tta+border"] = lambda m: keep_border_connected(
-        m["tta"] > 0.5
-    )
-    variants["bilinear+tta+border+min2000"] = lambda m: (
-        remove_small_components(keep_border_connected(m["tta"] > 0.5), 2000)
-    )
+        variants[f"{base}+border+min2000"] = lambda m, b=base: (
+            remove_small_components(
+                keep_border_connected(m[b] > 0.5, BORDER_MARGIN), 2000
+            )
+        )
     return variants
 
 
@@ -118,9 +141,9 @@ def probability_maps(model, device, frame_path: Path) -> Maps:
     )
     width, height = full.size
     maps: Maps = {}
-    for name, tta in (("plain", False), ("tta", True)):
+    for name, tta in zip(BASES, (False, True)):
         probs = predict_probabilities(model, tensor, device, tta=tta)
-        if name == "plain":
+        if not tta:
             maps["nearest"] = probabilities_to_mask(
                 probs, full.size, upsample="nearest"
             )
@@ -167,10 +190,11 @@ def summarize(
         ]
         if split == "test":
             row.append(f"{entry['held_out_iou']:.4f}")
-        else:
-            row.append(
-                f"{entry['false_alarms_on_empty']} / {entry['empty_frames']}"
-            )
+        # Validation frames (195-224) happen to contain no empty masks, so
+        # this column is only informative on the test split.
+        row.append(
+            f"{entry['false_alarms_on_empty']} / {entry['empty_frames']}"
+        )
         table.append(row)
     return summary, table
 
@@ -239,20 +263,18 @@ def main() -> None:
         json.dumps(out, indent=2) + "\n"
     )
 
-    last = (
-        "IoU, held-out 9-10"
-        if args.split == "test"
-        else "False alarms on empty frames"
-    )
+    header = [
+        "Variant",
+        "Mean IoU",
+        f"Change vs {REFERENCE}",
+        "Frames better",
+        "Frames worse",
+    ]
+    if args.split == "test":
+        header.append("IoU, held-out 9-10")
+    header.append("False alarms on empty frames")
     write_tables(
-        [
-            "Variant",
-            "Mean IoU",
-            f"Change vs {REFERENCE}",
-            "Frames better",
-            "Frames worse",
-            last,
-        ],
+        header,
         table,
         args.table_dir / f"inference_variants_{name}.md",
         args.table_dir / f"inference_variants_{name}.csv",

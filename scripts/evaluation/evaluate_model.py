@@ -17,7 +17,12 @@ from pathlib import Path
 from segmentation import paths
 from segmentation.dataset import InstrumentSegDataset, all_sequences_test_pairs
 from segmentation.metrics import evaluate_by_sequence, save_results
-from segmentation.model import get_device, load_model, make_predict_fn
+from segmentation.model import (
+    UPSAMPLE_MODES,
+    get_device,
+    load_model,
+    make_predict_fn,
+)
 from segmentation.visualize import save_prediction_overlays
 
 
@@ -48,6 +53,21 @@ def main() -> None:
             "(quick sanity check)"
         ),
     )
+    parser.add_argument(
+        "--upsample",
+        choices=UPSAMPLE_MODES,
+        default="bilinear",
+        help=(
+            "How the 320x256 prediction is brought to 1280x1024: bilinear "
+            "(interpolate probabilities, then threshold) or nearest "
+            "(threshold, then enlarge pixels; the original behaviour)"
+        ),
+    )
+    parser.add_argument(
+        "--tta",
+        action="store_true",
+        help="Average with the prediction for the mirrored frame",
+    )
     parser.add_argument("--out", type=Path, default=paths.MODEL_METRICS)
     parser.add_argument(
         "--overlays-dir", type=Path, default=paths.OVERLAYS_DIR / "model"
@@ -67,14 +87,22 @@ def main() -> None:
 
     model = load_model(args.checkpoint, device)
     predict_fn = make_predict_fn(
-        model, device, InstrumentSegDataset.DEFAULT_SIZE
+        model,
+        device,
+        InstrumentSegDataset.DEFAULT_SIZE,
+        upsample=args.upsample,
+        tta=args.tta,
     )
 
     summary = evaluate_by_sequence(
         pairs_by_sequence,
         predict_fn,
         method="unet_resnet34",
-        extra={"checkpoint": str(args.checkpoint)},
+        extra={
+            "checkpoint": str(args.checkpoint),
+            "upsample": args.upsample,
+            "tta": args.tta,
+        },
     )
     save_results(summary, args.out)
 

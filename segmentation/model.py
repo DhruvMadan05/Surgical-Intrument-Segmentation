@@ -6,11 +6,12 @@ architecture and preprocess frames identically.
 """
 
 from pathlib import Path
-from typing import Callable, Tuple
+from typing import Callable, Optional, Tuple
 
 import numpy as np
 import segmentation_models_pytorch as smp
 import torch
+import torch.nn.functional as F
 from PIL import Image
 
 from segmentation.crop import crop_camera_view
@@ -75,16 +76,86 @@ def frame_to_tensor(
     return full, tensor.unsqueeze(0)
 
 
+UPSAMPLE_MODES = ("bilinear", "nearest")
+
+
+def predict_probabilities(
+    model: torch.nn.Module,
+    tensor: torch.Tensor,
+    device: torch.device,
+    tta: bool = False,
+) -> torch.Tensor:
+    """Foreground probabilities at network resolution.
+
+    Args:
+        model: Trained network in eval mode.
+        tensor: Input of shape (1, 3, height, width), see frame_to_tensor().
+        device: Device the model lives on.
+        tta: If True, also run the horizontally flipped frame and average
+            the two probability maps (flip test-time augmentation).
+
+    Returns:
+        Probabilities of shape (1, 1, height, width) on `device`.
+    """
+    with torch.no_grad():
+        tensor = tensor.to(device)
+        probs = torch.sigmoid(model(tensor))
+        if tta:
+            flipped = torch.sigmoid(model(torch.flip(tensor, dims=[3])))
+            probs = (probs + torch.flip(flipped, dims=[3])) / 2
+    return probs
+
+
+def probabilities_to_mask(
+    probs: torch.Tensor,
+    full_size: Tuple[int, int],
+    threshold: float = 0.5,
+    upsample: str = "bilinear",
+) -> np.ndarray:
+    """Turns low-resolution probabilities into a full-resolution mask.
+
+    Args:
+        probs: (1, 1, height, width) probabilities from
+            predict_probabilities().
+        full_size: (width, height) of the cropped frame, e.g. (1280, 1024).
+        threshold: Probability above which a pixel is foreground.
+        upsample: "bilinear" interpolates the probabilities up to full
+            resolution and then thresholds, giving smooth edges.
+            "nearest" thresholds at network resolution and then enlarges
+            each pixel into a 4x4 block (the original behaviour, kept for
+            comparison).
+
+    Returns:
+        Boolean mask of shape (full height, full width).
+    """
+    if upsample not in UPSAMPLE_MODES:
+        raise ValueError(f"upsample must be one of {UPSAMPLE_MODES}")
+    width, height = full_size
+    if upsample == "bilinear":
+        full = F.interpolate(
+            probs, size=(height, width), mode="bilinear", align_corners=False
+        )
+        return (full > threshold).squeeze().cpu().numpy()
+
+    pred = (probs > threshold).float().cpu().squeeze().numpy()
+    pred_img = Image.fromarray((pred * 255).astype(np.uint8))
+    pred_img = pred_img.resize(full_size, Image.NEAREST)
+    return np.array(pred_img) > 127
+
+
 def make_predict_fn(
     model: torch.nn.Module,
     device: torch.device,
     size: Tuple[int, int],
     threshold: float = 0.5,
+    upsample: str = "bilinear",
+    tta: bool = False,
+    postprocess: Optional[Callable[[np.ndarray], np.ndarray]] = None,
 ) -> Callable[[Path], np.ndarray]:
     """Builds a predict_fn(frame_path) -> boolean mask at native resolution.
 
     The model operates at `size` (e.g. 320x256); the prediction is
-    resized back up to the cropped frame's native resolution so it can
+    brought back up to the cropped frame's native resolution so it can
     be compared pixel-for-pixel against the full-resolution ground
     truth, the same way the classical baseline's predictions are.
 
@@ -93,18 +164,17 @@ def make_predict_fn(
         device: Device the model lives on.
         size: (width, height) the network input is resized to.
         threshold: Probability above which a pixel is foreground.
+        upsample: See probabilities_to_mask().
+        tta: See predict_probabilities().
+        postprocess: Optional mask -> mask clean-up applied last (see
+            segmentation.postprocess).
     """
 
     def predict(frame_path: Path) -> np.ndarray:
         """Predicts a boolean foreground mask for one frame."""
         full, tensor = frame_to_tensor(frame_path, size)
-
-        with torch.no_grad():
-            probs = torch.sigmoid(model(tensor.to(device)))
-        pred = (probs > threshold).float().cpu().squeeze().numpy()
-
-        pred_img = Image.fromarray((pred * 255).astype(np.uint8))
-        pred_img = pred_img.resize(full.size, Image.NEAREST)
-        return np.array(pred_img) > 127
+        probs = predict_probabilities(model, tensor, device, tta=tta)
+        mask = probabilities_to_mask(probs, full.size, threshold, upsample)
+        return postprocess(mask) if postprocess is not None else mask
 
     return predict

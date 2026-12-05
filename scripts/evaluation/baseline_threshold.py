@@ -77,8 +77,13 @@ def main() -> None:
             n: pairs[: args.limit] for n, pairs in pairs_by_sequence.items()
         }
 
+    # Per-frame scores are kept so scripts/analysis/confidence_intervals.py
+    # can bootstrap them.
     summary = evaluate_by_sequence(
-        pairs_by_sequence, predict_mask, method="otsu_saturation_threshold"
+        pairs_by_sequence,
+        predict_mask,
+        method="otsu_saturation_threshold",
+        keep_per_frame=True,
     )
     save_results(summary, args.out)
 

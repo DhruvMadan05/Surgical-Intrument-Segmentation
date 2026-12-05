@@ -103,6 +103,8 @@ def main() -> None:
             "upsample": args.upsample,
             "tta": args.tta,
         },
+        # Kept for scripts/analysis/confidence_intervals.py.
+        keep_per_frame=True,
     )
     save_results(summary, args.out)
 

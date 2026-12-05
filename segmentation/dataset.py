@@ -13,18 +13,15 @@ out entirely as a stronger generalization check.
 
 Train and test pairs come from different mask sources:
   - Train frames are scored against our own self-computed binary_masks/
-    (scripts/data_prep/make_binary_masks.py), since no official ground truth
-    exists for them.
+    (scripts/data_prep/make_binary_masks.py), since no official binary
+    ground truth exists for them.
   - Test frames are scored against the official EndoVis 2017
-    BinarySegmentation masks (scripts/data_prep/download_test_masks.py), so
-    results are comparable with published benchmarks that were also
-    scored against the official test masks. This matters: spot-checks
-    showed our self-computed masks agree with the official ones on
-    30/32 sampled frames, but diverge on a few frames in sequences 1-2
-    where the official release appears to omit a visible instrument
-    near the frame edge -- using the official masks for evaluation
-    keeps us consistent with how published numbers were produced, even
-    though our own masks are arguably more complete on those frames.
+    BinarySegmentation masks (scripts/data_prep/download_test_masks.py),
+    so results are comparable with the published challenge numbers.
+The two sources agree exactly on every test frame
+(scripts/analysis/compare_mask_sources.py), because make_binary_masks.py
+leaves out the ultrasound probe (`Other_labels`), which the challenge
+treats as background.
 """
 
 from pathlib import Path
@@ -66,19 +63,6 @@ def official_mask_dir(test_root: Path, sequence: int) -> Path:
     if direct.is_dir():
         return direct
     return seq_dir / "ground_truth" / "BinarySegmentation"
-
-
-def original_official_dir(test_root: Path, sequence: int) -> Path:
-    """Directory holding the *original* official masks for a sequence.
-
-    scripts/data_prep/fix_test_masks.py overwrote the official masks for
-    some sequences and backed the originals up to a sibling
-    *_official_backup/ folder. This returns that backup when it exists,
-    otherwise the (unmodified) official folder.
-    """
-    official = official_mask_dir(test_root, sequence)
-    backup = official.parent / f"{official.name}_official_backup"
-    return backup if backup.is_dir() else official
 
 
 def official_mask_path(

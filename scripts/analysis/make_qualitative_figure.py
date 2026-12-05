@@ -6,9 +6,8 @@ output. Frames are sampled uniformly from all 1,200 test frames with a
 fixed seed (change --seed for a different draw), so the figure is
 reproducible and not hand-picked.
 
-Ground truth is the original official mask (see
-segmentation.dataset.original_official_dir), so a sampled frame from
-sequence 1 or 2 does not show the ultrasound probe as an instrument.
+Ground truth is the official test mask, in which the ultrasound probe
+(sequences 1 and 2) is background.
 
 Saves results/figures/qualitative_comparison.png.
 """
@@ -27,7 +26,7 @@ from segmentation.crop import crop_camera_view
 from segmentation.dataset import (
     ALL_SEQUENCES,
     InstrumentSegDataset,
-    original_official_dir,
+    official_mask_dir,
     test_frame_names,
 )
 from segmentation.metrics import iou
@@ -52,7 +51,7 @@ def sample_frames(dataset_root: Path, test_root: Path, count: int, seed: int):
     candidates = []
     for n in ALL_SEQUENCES:
         frames_dir = dataset_root / f"instrument_dataset_{n}" / "left_frames"
-        mask_dir = original_official_dir(test_root, n)
+        mask_dir = official_mask_dir(test_root, n)
         for name in test_frame_names(test_root, n):
             candidates.append((n, frames_dir / name, mask_dir / name))
     return random.Random(seed).sample(candidates, count)

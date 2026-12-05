@@ -9,6 +9,55 @@ instrument). Nothing in the dataset, the merge scripts or the model was
 changed while doing this; the fixes in [What to do](#what-to-do) are for
 you to decide.
 
+## Status: issues 1 and 2 fixed, model retrained (December 2026)
+
+| # | Issue | Fix |
+|---|---|---|
+| 1 | Probe labelled as instrument | `make_binary_masks.py` skips `Other_labels`; the official sequence 1-2 test masks are restored (`restore_official_test_masks.py`) and `fix_test_masks.py` is gone |
+| 2 | Whole-frame masks in sequence 7 | Cause found: six `Left_Bipolar_Forceps` label files (frames 267-272) are RGBA with an alpha channel of 255 everywhere, and the merge tested every channel. Labels are now converted to grayscale first |
+| 3 | False alarms on empty frames | Not fixed; measured again below for the retrained model |
+| 4 | Train/test gap | Re-measured below |
+
+After the fix, `scripts/analysis/compare_mask_sources.py` finds the merged
+masks identical to the official masks on **all 1,200 test frames** (it now
+exits with an error if any frame differs). The model was retrained with the
+same recipe (25 epochs, seed 0) on the corrected masks, and every result
+was regenerated. Against the official masks:
+
+| Sequence | Old model (probe as instrument) | Retrained model | Change |
+|---|---:|---:|---:|
+| 1 | 0.621 | 0.876 | +0.255 |
+| 2 | 0.699 | 0.858 | +0.159 |
+| 3 | 0.944 | 0.944 | +0.000 |
+| 4 | 0.949 | 0.949 | +0.000 |
+| 5 | 0.890 | 0.905 | +0.015 |
+| 6 | 0.916 | 0.917 | +0.001 |
+| 7 | 0.801 | 0.786 | -0.015 |
+| 8 | 0.947 | 0.946 | -0.001 |
+| 9 | 0.884 | 0.896 | +0.012 |
+| 10 | 0.924 | 0.922 | -0.002 |
+| All 10 (pooled) | 0.875 | **0.903** | +0.028 |
+| Held-out 9-10 | 0.904 | **0.909** | +0.005 |
+
+The gain is almost entirely on sequences 1 and 2, where the old model
+segmented the probe. Sequences that never had a probe change by at most
+0.015. That is the size of run-to-run variation to expect from retraining,
+so the small moves on 5, 7 and 9 should not be read as effects of the fix.
+The old model's numbers are kept in `results/metrics/archive/`.
+
+Re-measured for the retrained model:
+
+- **Train vs test (issue 4).** Training IoU 0.943 on sequences 1-8 against
+  0.898 on their test frames: a gap of 0.045 (was 0.051). The largest gaps
+  are sequence 7 (+0.118) and sequence 2 (+0.090). See
+  `results/tables/train_vs_test.md`.
+- **Empty frames (issue 3).** The model still predicts an instrument on 11
+  of the 22 instrument-free training frames (was 12), all in sequence 7.
+  See `results/tables/empty_ground_truth_frames.md`.
+
+The sections below are the original findings, kept as the record; their
+numbers refer to the old model and the old masks.
+
 ## Summary
 
 | # | Issue | Affects | Effect on reported results |
@@ -136,7 +185,9 @@ sequences 9-10 (never trained on) score 0.904, similar to 0.896 on 1-8.
 
 ## What to do
 
-Not done; each needs your decision.
+*Original recommendations. Items 1, 2 and 4 are done (see
+[Status](#status-issues-1-and-2-fixed-model-retrained-december-2026));
+item 3 is no longer needed; item 5 is still open.*
 
 1. **Fix the masks.** Exclude `Other_labels` in `make_binary_masks.py`,
    regenerate `binary_masks/`, and restore the official test masks from the
@@ -161,8 +212,10 @@ Not done; each needs your decision.
 ## Reproduce
 
 ```bash
+python3 -m scripts.analysis.compare_mask_sources        # PASS / FAIL check
 python3 -m scripts.evaluation.evaluate_train_split      # ~5 min
-python3 -m scripts.evaluation.evaluate_original_masks   # ~3 min
-python3 -m scripts.analysis.compare_mask_sources
 python3 -m scripts.analysis.compare_train_vs_test
 ```
+
+(`evaluate_original_masks.py` was removed with the fix: the masks on disk
+are the original official ones again.)

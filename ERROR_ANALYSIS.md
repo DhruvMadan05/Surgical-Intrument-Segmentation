@@ -1,5 +1,14 @@
 # Error analysis
 
+> **Note (December 2026).** This write-up describes the model trained
+> before the ground-truth fix (GROUND_TRUTH_CHECKS.md), which counted the
+> ultrasound probe in sequences 1-2 as instrument. The figures and tables
+> it links to in `results/` have since been regenerated for the retrained
+> model, so some numbers differ (e.g. pooled IoU 0.903, 42 frames below
+> 0.7). The failure modes are the same: sequence 7's missed white
+> instrument body is still the largest single event. The text will be
+> updated with the next model.
+
 Why and where the trained U-Net (ResNet34) fails on the 1,200 official test
 frames (sequences 1-8: frames 225-299; sequences 9-10: all 300 frames).
 Overall mean IoU is 0.900 (median per frame 0.928).

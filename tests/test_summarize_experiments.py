@@ -43,3 +43,23 @@ def test_setting_rows_average_over_seeds(tmp_path):
     runs = [read_run(tmp_path / f"run{s}.csv", tmp_path) for s in (0, 1)]
     (row,) = setting_rows(runs)
     assert row[:4] == ["Dice, no augmentation", 2, "0.9100", "0.9000-0.9200"]
+
+
+def test_test_rows_split_held_out_and_seen_sequences(tmp_path):
+    import json
+
+    from scripts.analysis.summarize_experiments import test_rows
+
+    _write_log(tmp_path / "run.csv", [0.5])
+    per_sequence = {
+        str(n): {"mean_iou": 0.5 if n == 7 else 0.9, "num_frames": 10}
+        for n in range(1, 11)
+    }
+    (tmp_path / "test_run.json").write_text(
+        json.dumps({"per_sequence": per_sequence})
+    )
+    (row,) = test_rows([read_run(tmp_path / "run.csv", tmp_path)], tmp_path)
+    assert row[2] == f"{(9 * 0.9 + 0.5) / 10:.4f}"  # all 10
+    assert row[3] == "0.9000"  # held-out 9-10
+    assert row[4] == f"{(7 * 0.9 + 0.5) / 8:.4f}"  # sequences 1-8
+    assert row[5] == "0.5000"  # sequence 7

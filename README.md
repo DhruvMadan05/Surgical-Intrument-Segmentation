@@ -229,6 +229,21 @@ python3 -m scripts.analysis.error_analysis
   `results/metrics/speed_benchmark.json`.
 - **Challenge reference.** `reference/endovis2017_binary_results.json` is Table I of the paper, checked against the paper's own mean column, frame-weighted overall row and win counts.
 
+## Tests
+
+Unit tests cover the metrics, the camera crop, the train/test split, the
+dataset class, mask merging (probe exclusion, RGBA labels) and the model's
+inference wrapper. They build small synthetic frames, so they need no
+dataset and run in a few seconds on CPU:
+
+```bash
+pip install -r requirements-dev.txt
+python3 -m pytest
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `black --check` and the
+tests on every push to `main` and every pull request.
+
 ## Code style
 
 - **Python**: [PEP 8](https://peps.python.org/pep-0008/). Formatted with `black`, configured in `pyproject.toml` (installed via `requirements-dev.txt`). Run before committing:

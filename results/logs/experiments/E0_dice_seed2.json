@@ -1,0 +1,19 @@
+{
+  "dataset_root": "dataset/training",
+  "epochs": 25,
+  "batch_size": 8,
+  "lr": 0.0001,
+  "loss": "dice",
+  "augment": false,
+  "val_frames": 30,
+  "cache": true,
+  "limit": null,
+  "checkpoint": "checkpoints/experiments/E0_dice_seed2.pt",
+  "log": "results/logs/experiments/E0_dice_seed2.csv",
+  "overlays_dir": "overlays_E0_dice_seed2",
+  "resume": null,
+  "start_epoch": 1,
+  "seed": 2,
+  "num_train_frames": 1560,
+  "num_val_frames": 240
+}

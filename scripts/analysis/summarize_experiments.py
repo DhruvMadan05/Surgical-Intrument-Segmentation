@@ -5,6 +5,10 @@ CSV (epoch, mean_loss, val_iou, seconds) and a JSON of its settings next
 to its checkpoint. This script reads every log in --log-dir and produces:
   - results/tables/experiments_validation.{md,csv}: settings, final,
     last-5-epoch mean and best validation IoU, and training time per run.
+  - results/tables/experiments_by_setting.{md,csv}: the same, averaged
+    over seeds for each (loss, augmentation) setting.
+  - results/tables/experiments_test.{md,csv}: each run's test-set IoU, if
+    evaluate_model.py results exist in --test-dir (reported only).
   - results/figures/experiments_validation.png: validation IoU per epoch,
     one panel per (loss, augmentation) setting.
 
@@ -29,7 +33,12 @@ from segmentation.plotting import (
     TEXT_SECONDARY,
     apply_style,
 )
-from segmentation.reporting import write_tables
+from segmentation.dataset import HELD_OUT_SEQUENCES
+from segmentation.reporting import (
+    frame_weighted_mean,
+    load_metrics,
+    write_tables,
+)
 
 
 def read_run(log_path: Path, config_dir: Path) -> Dict:
@@ -90,6 +99,8 @@ SETTINGS = (
     (("bce_dice", False), "BCE + Dice, no augmentation"),
     (("bce_dice", True), "BCE + Dice + augmentation"),
 )
+# Line style per seed within a panel (seed 0 and 1 differ by fading).
+SEED_STYLES = ("-", "-", "--", ":")
 # Light gray for the other settings' runs drawn behind each panel.
 CONTEXT_GRAY = "#d4d3ce"
 
@@ -98,6 +109,64 @@ def _setting(run: Dict) -> tuple:
     """(loss, augment) of a run, the key used to assign it to a panel."""
     cfg = run["config"]
     return cfg.get("loss"), bool(cfg.get("augment"))
+
+
+def setting_rows(runs: List[Dict]) -> List[list]:
+    """One row per (loss, augmentation) setting, aggregated over seeds.
+
+    Single runs are too noisy to compare settings (see LAST_K), so the
+    mean over seeds is what EXPERIMENTS.md compares; the range shows the
+    seed-to-seed spread next to it.
+    """
+    rows = []
+    for key, title in SETTINGS:
+        mine = [r for r in runs if _setting(r) == key]
+        if not mine:
+            continue
+        last = [r["epochs"][-1]["val_iou"] for r in mine]
+        tail = [
+            sum(e["val_iou"] for e in r["epochs"][-LAST_K:])
+            / len(r["epochs"][-LAST_K:])
+            for r in mine
+        ]
+        rows.append(
+            [
+                title,
+                len(mine),
+                f"{sum(last) / len(last):.4f}",
+                f"{min(last):.4f}-{max(last):.4f}",
+                f"{sum(tail) / len(tail):.4f}",
+            ]
+        )
+    return rows
+
+
+def test_rows(runs: List[Dict], test_dir: Path) -> List[list]:
+    """Test-set IoU of each run that has a test_<name>.json in test_dir.
+
+    These scores are reported for completeness only; settings are chosen
+    on validation. Sequence 7 gets its own column because it is where the
+    runs differ most (ERROR_ANALYSIS.md).
+    """
+    rows = []
+    for run in runs:
+        path = test_dir / f"test_{run['name']}.json"
+        if not path.exists():
+            continue
+        metrics = load_metrics(path)
+        sequences = [int(n) for n in metrics["per_sequence"]]
+        seen = [n for n in sequences if n not in HELD_OUT_SEQUENCES]
+        rows.append(
+            [
+                run["name"],
+                run["config"].get("seed", "?"),
+                f"{frame_weighted_mean(metrics, sequences):.4f}",
+                f"{frame_weighted_mean(metrics, HELD_OUT_SEQUENCES):.4f}",
+                f"{frame_weighted_mean(metrics, seen):.4f}",
+                f"{metrics['per_sequence']['7']['mean_iou']:.4f}",
+            ]
+        )
+    return rows
 
 
 def plot_runs(runs: List[Dict], out_path: Path) -> None:
@@ -136,6 +205,9 @@ def plot_runs(runs: List[Dict], out_path: Path) -> None:
                 color=color,
                 linewidth=2,
                 alpha=1.0 if seed == 0 else 0.5,
+                # Repeats share the faded colour, so later seeds also get
+                # a distinct dash pattern to stay distinguishable.
+                linestyle=SEED_STYLES[seed % len(SEED_STYLES)],
                 label=f"seed {seed}",
             )
             finals.append(f"seed {seed}: {val[-1]:.3f}")
@@ -175,6 +247,12 @@ def main() -> None:
         default=None,
         help="Where the run-settings JSONs are (default: --log-dir)",
     )
+    parser.add_argument(
+        "--test-dir",
+        type=Path,
+        default=paths.METRICS_DIR / "experiments",
+        help="Where evaluate_model.py wrote test_<run>.json (optional)",
+    )
     parser.add_argument("--table-dir", type=Path, default=paths.TABLES_DIR)
     parser.add_argument(
         "--figure",
@@ -187,6 +265,11 @@ def main() -> None:
         read_run(p, args.config_dir or args.log_dir)
         for p in sorted(args.log_dir.glob("*.csv"))
     ]
+    # A run that is still on its first epoch has a header-only log.
+    for run in runs:
+        if not run["epochs"]:
+            print(f"Skipping {run['name']}: no completed epochs yet")
+    runs = [r for r in runs if r["epochs"]]
     if not runs:
         raise SystemExit(f"No run logs found in {args.log_dir}")
 
@@ -206,8 +289,38 @@ def main() -> None:
         args.table_dir / "experiments_validation.md",
         args.table_dir / "experiments_validation.csv",
     )
+    write_tables(
+        [
+            "Setting",
+            "Runs (seeds)",
+            "Val IoU, last epoch, mean",
+            "Range over seeds",
+            f"Val IoU, mean of last {LAST_K} epochs, mean",
+        ],
+        setting_rows(runs),
+        args.table_dir / "experiments_by_setting.md",
+        args.table_dir / "experiments_by_setting.csv",
+    )
+    names = ["experiments_validation", "experiments_by_setting"]
+    tests = test_rows(runs, args.test_dir)
+    if tests:
+        write_tables(
+            [
+                "Run",
+                "Seed",
+                "Test IoU, all 10",
+                "Held-out 9-10",
+                "Sequences 1-8",
+                "Sequence 7",
+            ],
+            tests,
+            args.table_dir / "experiments_test.md",
+            args.table_dir / "experiments_test.csv",
+        )
+        names.append("experiments_test")
     plot_runs(runs, args.figure)
-    print((args.table_dir / "experiments_validation.md").read_text())
+    for name in names:
+        print((args.table_dir / f"{name}.md").read_text())
     print(f"Saved figure to {args.figure}")
 
 

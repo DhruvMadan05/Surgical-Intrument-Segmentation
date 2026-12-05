@@ -190,11 +190,14 @@ def summarize(
         ]
         if split == "test":
             row.append(f"{entry['held_out_iou']:.4f}")
-        # Validation frames (195-224) happen to contain no empty masks, so
-        # this column is only informative on the test split.
-        row.append(
-            f"{entry['false_alarms_on_empty']} / {entry['empty_frames']}"
-        )
+        # Neither the validation frames (195-224) nor the test frames
+        # contain an empty mask; all 22 empty frames of EndoVis 2017 are in
+        # the training portion (see compare_train_vs_test.py). The column
+        # is only added when the split has some, e.g. a custom split.
+        if empty.any():
+            row.append(
+                f"{entry['false_alarms_on_empty']} / {entry['empty_frames']}"
+            )
         table.append(row)
     return summary, table
 
@@ -272,7 +275,8 @@ def main() -> None:
     ]
     if args.split == "test":
         header.append("IoU, held-out 9-10")
-    header.append("False alarms on empty frames")
+    if any(v["empty_frames"] for v in summary.values()):
+        header.append("False alarms on empty frames")
     write_tables(
         header,
         table,

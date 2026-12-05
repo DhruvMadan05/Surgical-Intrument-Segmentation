@@ -24,8 +24,9 @@ leaves out the ultrasound probe (`Other_labels`), which the challenge
 treats as background.
 """
 
+from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -253,6 +254,40 @@ def train_test_split(
     )
 
 
+def split_validation(
+    pairs: List[FramePair], frames_per_sequence: int
+) -> Tuple[List[FramePair], List[FramePair]]:
+    """Holds out the last training frames of each sequence for validation.
+
+    Validation frames are the `frames_per_sequence` latest frames of each
+    sequence's training portion (e.g. frames 195-224 for 30), so they
+    follow the remaining training frames in time the same way the test
+    frames (225-299) follow the training portion. This lets settings be
+    compared without looking at the test set.
+
+    Args:
+        pairs: Training pairs, e.g. from train_pairs().
+        frames_per_sequence: How many frames per sequence to hold out.
+            0 returns (pairs, []).
+
+    Returns:
+        (remaining training pairs, validation pairs), each in the input
+        order.
+    """
+    if frames_per_sequence <= 0:
+        return list(pairs), []
+    by_sequence: Dict[Path, List[FramePair]] = defaultdict(list)
+    for pair in pairs:
+        by_sequence[pair[0].parent.parent].append(pair)
+    held_out = set()
+    for seq_pairs in by_sequence.values():
+        latest = sorted(seq_pairs, key=lambda p: p[0].name)
+        held_out.update(p[0] for p in latest[-frames_per_sequence:])
+    train = [p for p in pairs if p[0] not in held_out]
+    val = [p for p in pairs if p[0] in held_out]
+    return train, val
+
+
 def load_image(path: Path, size: Tuple[int, int]) -> np.ndarray:
     """Loads an RGB frame, cropped to the camera view and resized."""
     image = crop_camera_view(Image.open(path).convert("RGB"))
@@ -266,6 +301,9 @@ def load_mask(path: Path, size: Tuple[int, int]) -> np.ndarray:
     return (np.array(mask) > 127).astype(np.uint8)
 
 
+Augment = Callable[[np.ndarray, np.ndarray], Tuple[np.ndarray, np.ndarray]]
+
+
 class InstrumentSegDataset(Dataset):
     """Binary instrument segmentation dataset over (frame, mask) pairs."""
 
@@ -277,26 +315,49 @@ class InstrumentSegDataset(Dataset):
         self,
         pairs: List[FramePair],
         size: Tuple[int, int] = DEFAULT_SIZE,
+        cache: bool = False,
+        augment: Optional[Augment] = None,
     ):
         """
         Args:
             pairs: List of (frame_path, mask_path) tuples.
             size: (width, height) to resize images/masks to.
+            cache: If True, decode and resize every pair once up front and
+                keep the small uint8 arrays in memory (about 250 KB per
+                frame at the default size). Decoding the 1920x1080 PNGs is
+                otherwise a large share of each training epoch.
+            augment: Optional callable (image, mask) -> (image, mask) on
+                the uint8 arrays, e.g. segmentation.augment.TrainAugment.
         """
         self.pairs = pairs
         self.size = size
+        self.augment = augment
+        self._cache: Optional[List[Tuple[np.ndarray, np.ndarray]]] = None
+        if cache:
+            self._cache = [self._read(i) for i in range(len(pairs))]
+
+    def _read(self, idx: int) -> Tuple[np.ndarray, np.ndarray]:
+        """Decodes one pair from disk as uint8 (image, mask) arrays."""
+        frame_path, mask_path = self.pairs[idx]
+        return load_image(frame_path, self.size), load_mask(
+            mask_path, self.size
+        )
 
     def __len__(self) -> int:
         return len(self.pairs)
 
     def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor]:
-        frame_path, mask_path = self.pairs[idx]
+        if self._cache is not None:
+            image, mask = self._cache[idx]
+        else:
+            image, mask = self._read(idx)
+        if self.augment is not None:
+            image, mask = self.augment(image, mask)
 
-        image = load_image(frame_path, self.size).astype(np.float32)
+        image = image.astype(np.float32)
         image = (image / 255.0 - IMAGENET_MEAN) / IMAGENET_STD
         image_tensor = torch.from_numpy(image.transpose(2, 0, 1)).float()
 
-        mask = load_mask(mask_path, self.size).astype(np.float32)
-        mask_tensor = torch.from_numpy(mask).unsqueeze(0).float()
+        mask_tensor = torch.from_numpy(mask.astype(np.float32)).unsqueeze(0)
 
         return image_tensor, mask_tensor

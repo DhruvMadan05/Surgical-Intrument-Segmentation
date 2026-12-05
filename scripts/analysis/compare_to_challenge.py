@@ -67,12 +67,7 @@ def per_dataset_rows(challenge: Dict, ours: Dict[int, float]) -> List[list]:
         best = teams[best_team]
         mean_teams = float(np.mean(list(teams.values())))
         rank = rank_among(ours[n], list(teams.values()))
-        comparable = (
-            "yes"
-            if n in HELD_OUT
-            else "no (trained on same video)"
-            + ("; masks replaced" if n in (1, 2) else "")
-        )
+        comparable = "yes" if n in HELD_OUT else "no (trained on same video)"
         rows.append(
             [
                 n,

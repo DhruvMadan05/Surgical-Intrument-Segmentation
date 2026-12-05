@@ -29,3 +29,17 @@ def test_missing_config_falls_back_to_placeholders(tmp_path):
     _write_log(tmp_path / "run.csv", [0.3, 0.4])
     (row,) = table_rows([read_run(tmp_path / "run.csv", tmp_path)])
     assert row[1:4] == ["?", "no", "?"]
+
+
+def test_setting_rows_average_over_seeds(tmp_path):
+    from scripts.analysis.summarize_experiments import setting_rows
+
+    for seed, last in ((0, 0.90), (1, 0.92)):
+        name = f"run{seed}"
+        _write_log(tmp_path / f"{name}.csv", [0.5, last])
+        (tmp_path / f"{name}.json").write_text(
+            f'{{"loss": "dice", "augment": false, "seed": {seed}}}'
+        )
+    runs = [read_run(tmp_path / f"run{s}.csv", tmp_path) for s in (0, 1)]
+    (row,) = setting_rows(runs)
+    assert row[:4] == ["Dice, no augmentation", 2, "0.9100", "0.9000-0.9200"]

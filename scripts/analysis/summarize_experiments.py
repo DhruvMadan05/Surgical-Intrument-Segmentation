@@ -5,6 +5,8 @@ CSV (epoch, mean_loss, val_iou, seconds) and a JSON of its settings next
 to its checkpoint. This script reads every log in --log-dir and produces:
   - results/tables/experiments_validation.{md,csv}: settings, final,
     last-5-epoch mean and best validation IoU, and training time per run.
+  - results/tables/experiments_by_setting.{md,csv}: the same, averaged
+    over seeds for each (loss, augmentation) setting.
   - results/figures/experiments_validation.png: validation IoU per epoch,
     one panel per (loss, augmentation) setting.
 
@@ -90,6 +92,8 @@ SETTINGS = (
     (("bce_dice", False), "BCE + Dice, no augmentation"),
     (("bce_dice", True), "BCE + Dice + augmentation"),
 )
+# Line style per seed within a panel (seed 0 and 1 differ by fading).
+SEED_STYLES = ("-", "-", "--", ":")
 # Light gray for the other settings' runs drawn behind each panel.
 CONTEXT_GRAY = "#d4d3ce"
 
@@ -98,6 +102,36 @@ def _setting(run: Dict) -> tuple:
     """(loss, augment) of a run, the key used to assign it to a panel."""
     cfg = run["config"]
     return cfg.get("loss"), bool(cfg.get("augment"))
+
+
+def setting_rows(runs: List[Dict]) -> List[list]:
+    """One row per (loss, augmentation) setting, aggregated over seeds.
+
+    Single runs are too noisy to compare settings (see LAST_K), so the
+    mean over seeds is what EXPERIMENTS.md compares; the range shows the
+    seed-to-seed spread next to it.
+    """
+    rows = []
+    for key, title in SETTINGS:
+        mine = [r for r in runs if _setting(r) == key]
+        if not mine:
+            continue
+        last = [r["epochs"][-1]["val_iou"] for r in mine]
+        tail = [
+            sum(e["val_iou"] for e in r["epochs"][-LAST_K:])
+            / len(r["epochs"][-LAST_K:])
+            for r in mine
+        ]
+        rows.append(
+            [
+                title,
+                len(mine),
+                f"{sum(last) / len(last):.4f}",
+                f"{min(last):.4f}-{max(last):.4f}",
+                f"{sum(tail) / len(tail):.4f}",
+            ]
+        )
+    return rows
 
 
 def plot_runs(runs: List[Dict], out_path: Path) -> None:
@@ -136,6 +170,9 @@ def plot_runs(runs: List[Dict], out_path: Path) -> None:
                 color=color,
                 linewidth=2,
                 alpha=1.0 if seed == 0 else 0.5,
+                # Repeats share the faded colour, so later seeds also get
+                # a distinct dash pattern to stay distinguishable.
+                linestyle=SEED_STYLES[seed % len(SEED_STYLES)],
                 label=f"seed {seed}",
             )
             finals.append(f"seed {seed}: {val[-1]:.3f}")
@@ -206,8 +243,21 @@ def main() -> None:
         args.table_dir / "experiments_validation.md",
         args.table_dir / "experiments_validation.csv",
     )
+    write_tables(
+        [
+            "Setting",
+            "Runs (seeds)",
+            "Val IoU, last epoch, mean",
+            "Range over seeds",
+            f"Val IoU, mean of last {LAST_K} epochs, mean",
+        ],
+        setting_rows(runs),
+        args.table_dir / "experiments_by_setting.md",
+        args.table_dir / "experiments_by_setting.csv",
+    )
     plot_runs(runs, args.figure)
-    print((args.table_dir / "experiments_validation.md").read_text())
+    for name in ("experiments_validation", "experiments_by_setting"):
+        print((args.table_dir / f"{name}.md").read_text())
     print(f"Saved figure to {args.figure}")
 
 

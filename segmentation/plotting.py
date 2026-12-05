@@ -12,6 +12,10 @@ import matplotlib.pyplot as plt
 COLOR_MODEL = "#2a78d6"  # blue: fine-tuned U-Net
 COLOR_BASELINE = "#eb6834"  # orange: Otsu-threshold baseline
 COLOR_CHALLENGE = "#8a8984"  # neutral gray: other challenge teams
+# Second series hue for experiment comparisons (reference categorical slot
+# 3, aqua). Below 3:1 contrast on SURFACE, so figures using it must label
+# lines directly or come with a table.
+COLOR_ALT = "#00b894"
 
 SURFACE = "#fcfcfb"
 TEXT_PRIMARY = "#0b0b0b"

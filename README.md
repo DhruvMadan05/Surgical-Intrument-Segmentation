@@ -123,17 +123,22 @@ importable. Every script accepts `--help`.
 
 ```bash
 # Merge the per-instrument-class masks into one binary mask per frame
-# (writes instrument_dataset_N/binary_masks/).
+# (writes instrument_dataset_N/binary_masks/). The ultrasound probe
+# (Other_labels, sequences 1-2) is background, as in the challenge.
 python3 -m scripts.data_prep.make_binary_masks
 
 # Download the official test-split binary masks (~40 MB) into dataset/test/.
 python3 -m scripts.data_prep.download_test_masks
 
-# Replace the incomplete official masks for sequences 1 and 2 with our own
-# (backs up originals to *_official_backup/). Re-run this if you ever
-# re-run download_test_masks.
-python3 -m scripts.data_prep.fix_test_masks
+# Check that the merged masks match the official ones on every test frame
+# (prints PASS, or FAIL and exits with status 1).
+python3 -m scripts.analysis.compare_mask_sources
 ```
+
+Upgrading a checkout made before the probe fix? Run
+`python3 -m scripts.data_prep.restore_official_test_masks` (puts back the
+official sequence 1-2 test masks that an old script overwrote) and
+`python3 -m scripts.data_prep.make_binary_masks --overwrite`, then retrain.
 
 ### 2. Train
 
@@ -192,7 +197,8 @@ python3 -m scripts.analysis.error_analysis
 |---|---|---|
 | `data_prep/make_binary_masks.py` | Merge per-class masks into binary masks | `dataset/training/*/binary_masks/` |
 | `data_prep/download_test_masks.py` | Fetch official test masks from Hugging Face | `dataset/test/` |
-| `data_prep/fix_test_masks.py` | Fix omitted instruments in sequences 1-2 test masks | updated `dataset/test/`, backups |
+| `data_prep/restore_official_test_masks.py` | Undo the old overwrite of the sequence 1-2 official test masks (old checkouts only) | `dataset/test/` |
+| `analysis/compare_mask_sources.py` | Check merged masks against the official test masks | `tables/mask_source_agreement.*` |
 | `training/train_model.py` | Train the U-Net | checkpoint, `logs/train_log.csv`, `overlays/sanity_train/` |
 | `evaluation/baseline_threshold.py` | Otsu saturation-threshold baseline | `metrics/baseline_threshold.json`, `overlays/baseline/` |
 | `evaluation/evaluate_model.py` | Evaluate a trained checkpoint | `metrics/model_eval.json`, `overlays/model/` |

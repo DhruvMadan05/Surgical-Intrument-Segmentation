@@ -1,0 +1,31 @@
+"""Tests for the validation-ablation summary table."""
+
+from scripts.analysis.summarize_experiments import LAST_K, read_run, table_rows
+
+
+def _write_log(path, values):
+    lines = ["epoch,mean_loss,val_iou,seconds"]
+    lines += [f"{i + 1},0.1,{v},60" for i, v in enumerate(values)]
+    path.write_text("\n".join(lines) + "\n")
+
+
+def test_table_row_reports_last_best_and_tail_mean(tmp_path):
+    values = [0.5] * 10 + [0.9, 0.8, 0.9, 0.8, 0.7]
+    _write_log(tmp_path / "E9_test.csv", values)
+    (tmp_path / "E9_test.json").write_text(
+        '{"loss": "dice", "augment": true, "seed": 1}'
+    )
+    run = read_run(tmp_path / "E9_test.csv", tmp_path)
+    (row,) = table_rows([run])
+    assert row[:4] == ["E9_test", "dice", "yes", 1]
+    assert row[4] == "0.7000"  # last epoch
+    tail = values[-LAST_K:]
+    assert row[5] == f"{sum(tail) / LAST_K:.4f} (min 0.7000)"
+    assert row[6] == "0.9000 (epoch 11)"
+    assert row[8] == "15"  # 15 epochs x 60 s
+
+
+def test_missing_config_falls_back_to_placeholders(tmp_path):
+    _write_log(tmp_path / "run.csv", [0.3, 0.4])
+    (row,) = table_rows([read_run(tmp_path / "run.csv", tmp_path)])
+    assert row[1:4] == ["?", "no", "?"]

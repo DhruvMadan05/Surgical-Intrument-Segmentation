@@ -3,8 +3,8 @@
 Each run is a train_model.py call with --val-frames, which writes a log
 CSV (epoch, mean_loss, val_iou, seconds) and a JSON of its settings next
 to its checkpoint. This script reads every log in --log-dir and produces:
-  - results/tables/experiments_validation.{md,csv}: settings, final and
-    best validation IoU, and training time per run.
+  - results/tables/experiments_validation.{md,csv}: settings, final,
+    last-5-epoch mean and best validation IoU, and training time per run.
   - results/figures/experiments_validation.png: validation IoU per epoch.
 
 Runs are identified by their log file name (e.g. E1_dice_aug.csv); the
@@ -43,12 +43,19 @@ def read_run(log_path: Path, checkpoint_dir: Path) -> Dict:
     return {"name": log_path.stem, "epochs": epochs, "config": config}
 
 
+# Validation IoU moves by up to ~0.06 from one epoch to the next (the
+# constant learning rate never settles), so the last epoch alone is a
+# noisy summary. The mean over the last few epochs is reported next to it.
+LAST_K = 5
+
+
 def table_rows(runs: List[Dict]) -> List[list]:
     """One table row per run, in the order given."""
     rows = []
     for run in runs:
         val = [e["val_iou"] for e in run["epochs"]]
         best = max(range(len(val)), key=val.__getitem__)
+        tail = val[-LAST_K:]
         cfg = run["config"]
         minutes = sum(e.get("seconds", 0) for e in run["epochs"]) / 60
         rows.append(
@@ -56,7 +63,9 @@ def table_rows(runs: List[Dict]) -> List[list]:
                 run["name"],
                 cfg.get("loss", "?"),
                 "yes" if cfg.get("augment") else "no",
+                cfg.get("seed", "?"),
                 f"{val[-1]:.4f}",
+                f"{sum(tail) / len(tail):.4f} (min {min(tail):.4f})",
                 f"{val[best]:.4f} (epoch {best + 1})",
                 f"{run['epochs'][-1]['mean_loss']:.4f}",
                 f"{minutes:.0f}",
@@ -69,7 +78,8 @@ def plot_runs(runs: List[Dict], out_path: Path) -> None:
     """Validation IoU per epoch: colour = loss, line style = augmentation.
 
     Lines are labelled at their right end as well as in the legend, so
-    identity never depends on colour alone.
+    identity never depends on colour alone. Repeat runs with a seed other
+    than 0 share their setting's colour and style but are drawn faded.
     """
     apply_style()
     fig, ax = plt.subplots(figsize=(9, 4.6))
@@ -79,8 +89,15 @@ def plot_runs(runs: List[Dict], out_path: Path) -> None:
         val = [e["val_iou"] for e in run["epochs"]]
         color = COLOR_ALT if cfg.get("loss") == "bce_dice" else COLOR_MODEL
         style = "-" if cfg.get("augment") else "--"
+        repeat = cfg.get("seed", 0) != 0
         ax.plot(
-            epochs, val, style, color=color, linewidth=2, label=run["name"]
+            epochs,
+            val,
+            style,
+            color=color,
+            linewidth=1.5 if repeat else 2,
+            alpha=0.45 if repeat else 1.0,
+            label=run["name"],
         )
         ax.annotate(
             f"{run['name']}  {val[-1]:.3f}",
@@ -143,7 +160,9 @@ def main() -> None:
             "Run",
             "Loss",
             "Augmentation",
+            "Seed",
             "Val IoU, last epoch",
+            f"Val IoU, mean of last {LAST_K} epochs",
             "Best val IoU",
             "Final train loss",
             "Minutes",

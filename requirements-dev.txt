@@ -1,2 +1,3 @@
-# Dev-only tooling (not needed to run the project, just to format code).
+# Dev-only tooling (not needed to run the project): formatting and tests.
 black==24.10.0
+pytest==8.3.4

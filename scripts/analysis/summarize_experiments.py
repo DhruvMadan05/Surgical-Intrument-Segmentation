@@ -5,7 +5,8 @@ CSV (epoch, mean_loss, val_iou, seconds) and a JSON of its settings next
 to its checkpoint. This script reads every log in --log-dir and produces:
   - results/tables/experiments_validation.{md,csv}: settings, final,
     last-5-epoch mean and best validation IoU, and training time per run.
-  - results/figures/experiments_validation.png: validation IoU per epoch.
+  - results/figures/experiments_validation.png: validation IoU per epoch,
+    one panel per (loss, augmentation) setting.
 
 Runs are identified by their log file name (e.g. E1_dice_aug.csv); the
 settings are read from <config-dir>/<name>.json. train_model.py writes
@@ -82,55 +83,80 @@ def table_rows(runs: List[Dict]) -> List[list]:
     return rows
 
 
-def plot_runs(runs: List[Dict], out_path: Path) -> None:
-    """Validation IoU per epoch: colour = loss, line style = augmentation.
+# Panel order for the 2x2 figure: (loss, augmentation) -> panel title.
+SETTINGS = (
+    (("dice", False), "Dice, no augmentation"),
+    (("dice", True), "Dice + augmentation"),
+    (("bce_dice", False), "BCE + Dice, no augmentation"),
+    (("bce_dice", True), "BCE + Dice + augmentation"),
+)
+# Light gray for the other settings' runs drawn behind each panel.
+CONTEXT_GRAY = "#d4d3ce"
 
-    Lines are labelled at their right end as well as in the legend, so
-    identity never depends on colour alone. Repeat runs with a seed other
-    than 0 share their setting's colour and style but are drawn faded.
+
+def _setting(run: Dict) -> tuple:
+    """(loss, augment) of a run, the key used to assign it to a panel."""
+    cfg = run["config"]
+    return cfg.get("loss"), bool(cfg.get("augment"))
+
+
+def plot_runs(runs: List[Dict], out_path: Path) -> None:
+    """Validation IoU per epoch, one panel per setting (small multiples).
+
+    A single panel with every run was unreadable: the runs end within
+    0.004 of each other, so end labels collided. Each panel instead draws
+    its setting's runs in colour (blue = Dice, aqua = BCE + Dice; seed 0
+    solid, other seeds lighter) over all other runs in light gray, and
+    names the setting and each run's last-epoch value in its title, so
+    identity never depends on colour alone. The y-axis is shared.
     """
     apply_style()
-    fig, ax = plt.subplots(figsize=(9, 4.6))
-    for run in runs:
-        cfg = run["config"]
-        epochs = [int(e["epoch"]) for e in run["epochs"]]
-        val = [e["val_iou"] for e in run["epochs"]]
-        color = COLOR_ALT if cfg.get("loss") == "bce_dice" else COLOR_MODEL
-        style = "-" if cfg.get("augment") else "--"
-        repeat = cfg.get("seed", 0) != 0
-        ax.plot(
-            epochs,
-            val,
-            style,
-            color=color,
-            linewidth=1.5 if repeat else 2,
-            alpha=0.45 if repeat else 1.0,
-            label=run["name"],
-        )
-        ax.annotate(
-            f"{run['name']}  {val[-1]:.3f}",
-            (epochs[-1], val[-1]),
-            xytext=(6, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=8,
-            color=TEXT_SECONDARY,
-        )
+    fig, axes = plt.subplots(2, 2, figsize=(11, 6.6), sharex=True, sharey=True)
     # Early epochs are far below the rest; start the axis where the runs
     # become comparable so late-epoch differences stay visible.
     late = [e["val_iou"] for r in runs for e in r["epochs"][4:]]
-    ax.set_ylim(min(late) - 0.01, max(late) + 0.01)
-    # Extra room on the right is for the end-of-line labels.
-    last_epoch = max(len(r["epochs"]) for r in runs)
-    ax.set_xlim(right=last_epoch + 6)
-    ax.set_xticks(range(0, last_epoch + 1, 5))
-    ax.set_xlabel("Epoch")
-    ax.set_ylabel("Validation IoU (frames 195-224, seq 1-8)")
-    ax.set_title(
-        "Validation IoU per epoch (solid = augmentation, "
-        "blue = Dice, aqua = BCE + Dice)"
+    for ax, (key, title) in zip(axes.flat, SETTINGS):
+        mine = [r for r in runs if _setting(r) == key]
+        for run in runs:
+            if _setting(run) != key:
+                ax.plot(
+                    [int(e["epoch"]) for e in run["epochs"]],
+                    [e["val_iou"] for e in run["epochs"]],
+                    color=CONTEXT_GRAY,
+                    linewidth=1,
+                )
+        color = COLOR_ALT if key[0] == "bce_dice" else COLOR_MODEL
+        finals = []
+        for run in sorted(mine, key=lambda r: r["config"].get("seed", 0)):
+            seed = run["config"].get("seed", 0)
+            val = [e["val_iou"] for e in run["epochs"]]
+            ax.plot(
+                [int(e["epoch"]) for e in run["epochs"]],
+                val,
+                color=color,
+                linewidth=2,
+                alpha=1.0 if seed == 0 else 0.5,
+                label=f"seed {seed}",
+            )
+            finals.append(f"seed {seed}: {val[-1]:.3f}")
+        ax.set_title(
+            f"{title}\nlast epoch " + ", ".join(finals),
+            fontsize=10,
+            loc="left",
+        )
+        if len(mine) > 1:
+            ax.legend(loc="lower right", fontsize=8, frameon=False)
+        ax.set_ylim(min(late) - 0.005, max(late) + 0.005)
+    for ax in axes[1]:
+        ax.set_xlabel("Epoch")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Validation IoU")
+    fig.suptitle(
+        "Validation IoU per epoch (frames 195-224 of sequences 1-8); "
+        "gray = the other settings",
+        fontsize=11,
+        color=TEXT_SECONDARY,
     )
-    ax.legend(loc="lower right")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")

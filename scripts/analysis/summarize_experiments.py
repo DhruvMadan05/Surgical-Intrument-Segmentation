@@ -8,7 +8,9 @@ to its checkpoint. This script reads every log in --log-dir and produces:
   - results/figures/experiments_validation.png: validation IoU per epoch.
 
 Runs are identified by their log file name (e.g. E1_dice_aug.csv); the
-settings are read from <checkpoint-dir>/<name>.json.
+settings are read from <config-dir>/<name>.json. train_model.py writes
+that JSON next to the checkpoint; checkpoints are not committed, so the
+JSONs are copied into the log directory, which is the default here.
 """
 
 import argparse
@@ -29,14 +31,20 @@ from segmentation.plotting import (
 from segmentation.reporting import write_tables
 
 
-def read_run(log_path: Path, checkpoint_dir: Path) -> Dict:
-    """Loads one run's per-epoch log and its settings JSON."""
+def read_run(log_path: Path, config_dir: Path) -> Dict:
+    """Loads one run's per-epoch log and its settings JSON.
+
+    Args:
+        log_path: <name>.csv written by train_model.py --log.
+        config_dir: Directory holding <name>.json; a missing JSON gives
+            an empty config (shown as "?" in the table).
+    """
     with open(log_path, newline="") as f:
         epochs = [
             {k: float(v) for k, v in row.items() if v != ""}
             for row in csv.DictReader(f)
         ]
-    config_path = checkpoint_dir / f"{log_path.stem}.json"
+    config_path = config_dir / f"{log_path.stem}.json"
     config = (
         json.loads(config_path.read_text()) if config_path.exists() else {}
     )
@@ -136,9 +144,10 @@ def main() -> None:
         "--log-dir", type=Path, default=paths.LOGS_DIR / "experiments"
     )
     parser.add_argument(
-        "--checkpoint-dir",
+        "--config-dir",
         type=Path,
-        default=paths.CHECKPOINT_DIR / "experiments",
+        default=None,
+        help="Where the run-settings JSONs are (default: --log-dir)",
     )
     parser.add_argument("--table-dir", type=Path, default=paths.TABLES_DIR)
     parser.add_argument(
@@ -149,7 +158,7 @@ def main() -> None:
     args = parser.parse_args()
 
     runs = [
-        read_run(p, args.checkpoint_dir)
+        read_run(p, args.config_dir or args.log_dir)
         for p in sorted(args.log_dir.glob("*.csv"))
     ]
     if not runs:

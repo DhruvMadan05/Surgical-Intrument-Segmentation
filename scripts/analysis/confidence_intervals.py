@@ -37,6 +37,17 @@ from segmentation.stats import DEFAULT_BLOCK, confidence_interval
 
 PerSequence = Dict[int, List[float]]
 
+# Inference variants given a paired-difference row against "nearest". The
+# variants CSV holds the full grid (threshold sweep etc.); only the options
+# discussed in EXPERIMENTS.md are listed, to keep the table readable.
+PAIRED_VARIANTS = (
+    "bilinear",
+    "bilinear+tta",
+    "bilinear+min2000",
+    "bilinear+border",
+    "bilinear+border+min2000",
+)
+
 GROUPS = (
     ("All 10", lambda n: True),
     ("Held-out 9-10", lambda n: n in HELD_OUT_SEQUENCES),
@@ -132,9 +143,15 @@ def main() -> None:
     ]
     if args.variants.exists():
         variants = per_frame_from_variants(args.variants)
-        reference = variants.pop("nearest")
-        for name, values in variants.items():
-            pairs.append((f"{name} - nearest", difference(values, reference)))
+        reference = variants["nearest"]
+        for name in PAIRED_VARIANTS:
+            if name in variants:
+                pairs.append(
+                    (
+                        f"{name} - nearest",
+                        difference(variants[name], reference),
+                    )
+                )
     rows = []
     for name, diff in pairs:
         rows.append(

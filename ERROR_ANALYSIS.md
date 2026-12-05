@@ -35,10 +35,10 @@ so.
 5. **Biggest single event:** sequence 7, frames 256-283 (21 frames below
    0.7, 1.75% of the test set) cost 9.9% of the total shortfall. Without
    them pooled IoU would be 0.913.
-6. **That event depends heavily on the training run.** Across the six
+6. **That event depends heavily on the training run.** Across the eight
    ablation models (same data, different loss, augmentation or seed),
-   sequence 7 test IoU ranges from 0.753 to 0.838 while sequences 3, 4 and
-   8 move by about 0.01. So the sequence 7 score of any one model is
+   sequence 7 test IoU ranges from 0.753 to 0.838 while sequences 3, 6 and
+   8 move by less than 0.01. So the sequence 7 score of any one model is
    partly luck.
 
 ![IoU distribution](results/figures/error_analysis/iou_distribution.png)
@@ -142,9 +142,11 @@ Caveats:
   well, so size, closeness to the camera and the dark exposure probably
   matter too.
 - The miss varies strongly between training runs (sequence 7 IoU
-  0.753-0.838 across six ablation models, see EXPERIMENTS.md).
+  0.753-0.838 across eight ablation models, see EXPERIMENTS.md).
   Brightness and colour augmentation did not reliably fix it: the two
-  augmented seed-0 models score 0.820 and 0.773.
+  augmented seed-0 models score 0.820 and 0.773, and the four augmented
+  models overall (0.773-0.820) sit inside the range of the four without
+  augmentation (0.753-0.838).
 
 ### B. Non-instrument regions predicted as instrument
 

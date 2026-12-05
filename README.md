@@ -13,7 +13,7 @@ confidence intervals from a block bootstrap that resamples runs of 20
 neighbouring frames, because consecutive frames are nearly identical
 ([`results/tables/confidence_intervals.md`](results/tables/confidence_intervals.md)).
 They cover frame sampling only; retraining with another seed moves the
-all-10 score by up to about 0.006 ([EXPERIMENTS.md](EXPERIMENTS.md)).
+all-10 score by up to about 0.008 ([EXPERIMENTS.md](EXPERIMENTS.md)).
 
 | Method | IoU, all 10 datasets | IoU, held-out datasets 9-10 |
 |---|---:|---:|
@@ -30,8 +30,8 @@ favours it.
 
 **Follow-up experiments (December 2026).** On a validation split, neither
 BCE + Dice loss nor flip/affine/colour augmentation beat the plain Dice
-recipe by more than seed-to-seed noise, so the training recipe is
-unchanged. Inference now upsamples the network's probabilities bilinearly
+recipe by more than seed-to-seed noise (three seeds of the two main
+recipes), so the training recipe is unchanged. Inference now upsamples the network's probabilities bilinearly
 before thresholding (+0.001 IoU, better on 1,196 of 1,200 test frames).
 Flip test-time augmentation and the border/small-region clean-up rules
 did not help. Details: [EXPERIMENTS.md](EXPERIMENTS.md).
@@ -279,7 +279,7 @@ reproduced with the commands in [EXPERIMENTS.md](EXPERIMENTS.md#reproduce).
 | `analysis/compare_train_vs_test.py` | Training-frame vs test-frame IoU; behaviour on empty frames | `figures/train_vs_test.png`, `tables/train_vs_test.*`, `tables/empty_ground_truth_frames.*` |
 | `analysis/make_qualitative_figure.py` | Side-by-side baseline / U-Net examples | `figures/qualitative_comparison.png` |
 | `analysis/confidence_intervals.py` | Block-bootstrap 95% CIs and paired differences | `tables/confidence_intervals.*`, `tables/paired_differences.*` |
-| `analysis/summarize_experiments.py` | Table and figure of the validation ablation runs | `tables/experiments_validation.*`, `figures/experiments_validation.png` |
+| `analysis/summarize_experiments.py` | Tables (per run, averaged per setting, test scores) and figure of the validation ablation runs | `tables/experiments_{validation,by_setting,test}.*`, `figures/experiments_validation.png` |
 
 ## Method notes
 

@@ -1,0 +1,67 @@
+{
+  "method": "unet_resnet34",
+  "checkpoint": "checkpoints/experiments/E2_bcedice.pt",
+  "upsample": "nearest",
+  "tta": false,
+  "per_sequence": {
+    "1": {
+      "mean_iou": 0.8588950546242263,
+      "mean_dice": 0.9233776412753666,
+      "num_frames": 75
+    },
+    "2": {
+      "mean_iou": 0.8482250821128838,
+      "mean_dice": 0.9153308731012172,
+      "num_frames": 75
+    },
+    "3": {
+      "mean_iou": 0.9413639540060853,
+      "mean_dice": 0.9695920916985851,
+      "num_frames": 75
+    },
+    "4": {
+      "mean_iou": 0.9464658634252741,
+      "mean_dice": 0.9724813931636518,
+      "num_frames": 75
+    },
+    "5": {
+      "mean_iou": 0.8546654074189255,
+      "mean_dice": 0.9155316541988543,
+      "num_frames": 75
+    },
+    "6": {
+      "mean_iou": 0.9065607980230936,
+      "mean_dice": 0.9491070439082597,
+      "num_frames": 75
+    },
+    "7": {
+      "mean_iou": 0.8380407859065917,
+      "mean_dice": 0.9029906083238288,
+      "num_frames": 75
+    },
+    "8": {
+      "mean_iou": 0.9463025550125843,
+      "mean_dice": 0.9723610002431093,
+      "num_frames": 75
+    },
+    "9": {
+      "mean_iou": 0.8696600089261761,
+      "mean_dice": 0.9282883132141339,
+      "num_frames": 300
+    },
+    "10": {
+      "mean_iou": 0.919377639293395,
+      "mean_dice": 0.9561378827706922,
+      "num_frames": 300
+    }
+  },
+  "overall_mean_of_sequences": {
+    "mean_iou": 0.8929557148749236,
+    "mean_dice": 0.9405198501897699
+  },
+  "overall_pooled": {
+    "mean_iou": 0.8935418808379969,
+    "mean_dice": 0.9411548181157611,
+    "num_frames": 1200
+  }
+}
